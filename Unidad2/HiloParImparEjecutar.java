@@ -20,10 +20,10 @@ public class HiloParImparEjecutar {
     public static void main(String[] args) {
         Thread h1 = new Thread(new HiloParImpar(1));
         Thread h2 = new Thread(new HiloParImpar(2)); 
-        h2.start(); 
+        h1.start(); 
         try{
-            h2.join();
+            h1.join();
         }catch(Exception e){System.out.println("Ha ocurrido una excepcion");}
-        h1.start();
+        h2.start();
     }
 }
