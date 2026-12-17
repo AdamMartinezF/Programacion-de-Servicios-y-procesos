@@ -1,0 +1,91 @@
+// Clase que actúa como monitor y controla el aforo dando prioridad a clientes VIP
+class SalaGimnasio {
+    // Límite máximo de personas dentro a la vez
+    private final int aforoMaximo = 5;
+    // Contador actual de personas dentro de la sala
+    private int personasDentro = 0;
+    // Contador de clientes VIP que están esperando para entrar
+    private int vipEsperando = 0;
+
+    // Método sincronizado para entrar a la sala (sección crítica)
+    public synchronized void entrarSala(int idCliente, boolean esVip) {
+        if (esVip) {
+            vipEsperando++;
+        }
+
+        // Si es VIP: espera mientras la sala esté llena
+        // Si no es VIP: espera si la sala está llena O si hay clientes VIP esperando
+        while (personasDentro >= aforoMaximo || (!esVip && vipEsperando > 0)) {
+            String tipo = esVip ? "VIP" : "Normal";
+            System.out.println("Cliente " + idCliente + " (" + tipo + ") esperando...");
+            try {
+                // Libera el cerrojo del monitor y queda bloqueado hasta notifyAll()
+                wait();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
+        }
+
+        if (esVip) {
+            vipEsperando--;
+        }
+
+        // Cuando le toca y hay sitio, entra en la sala y sube el contador
+        personasDentro++;
+        String tipo = esVip ? "VIP" : "Normal";
+        System.out.println("Cliente " + idCliente + " (" + tipo + ") ha entrado (" + personasDentro + "/" + aforoMaximo + ")");
+    }
+
+    // Método sincronizado para salir de la sala y avisar a los que esperan
+    public synchronized void salirSala(int idCliente, boolean esVip) {
+        personasDentro--;
+        String tipo = esVip ? "VIP" : "Normal";
+        System.out.println("Cliente " + idCliente + " (" + tipo + ") ha salido (" + personasDentro + "/" + aforoMaximo + ")");
+
+        // Despierta a todos los hilos en espera para que vuelvan a comprobar su condición
+        notifyAll();
+    }
+}
+
+// Hilo que representa a un cliente (extiende de Thread)
+class ClienteGimnasio extends Thread {
+    private SalaGimnasio sala;
+    private int idCliente;
+    private boolean esVip;
+
+    public ClienteGimnasio(SalaGimnasio sala, int idCliente, boolean esVip) {
+        this.sala = sala;
+        this.idCliente = idCliente;
+        this.esVip = esVip;
+    }
+
+    @Override
+    public void run() {
+        // 1. Intenta entrar en la sala respetando el aforo y la prioridad VIP
+        sala.entrarSala(idCliente, esVip);
+
+        // 2. Simula el tiempo dentro (pasa a No ejecutable con sleep)
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        // 3. Sale de la sala y notifica a los que esperan
+        sala.salirSala(idCliente, esVip);
+    }
+}
+
+// Clase principal que crea y arranca los clientes
+public class Main {
+    public static void main(String[] args) {
+        SalaGimnasio sala = new SalaGimnasio();
+
+        for (int i = 1; i <= 20; i++) {
+            // Por ejemplo, cada 5 clientes uno es VIP
+            boolean esVip = (i % 5 == 0);
+            ClienteGimnasio cliente = new ClienteGimnasio(sala, i, esVip);
+            cliente.start();
+        }
+    }
+}
