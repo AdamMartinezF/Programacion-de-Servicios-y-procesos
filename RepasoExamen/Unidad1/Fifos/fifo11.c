@@ -1,33 +1,32 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <time.h>
 
 int main() {
-    char *fifo1 = "FIFO1";
-    char *fifo2 = "FIFO2";
+    // Descriptores de fichero de las dos FIFOs y variables para el número y su factorial
+    int fd1, fd2, n, fact;
 
-    unlink(fifo1);
-    unlink(fifo2);
-    mkfifo(fifo1, 0666);
-    mkfifo(fifo2, 0666);
+    // Crea las dos FIFOs (named pipes) en /tmp con permisos 0666
+    mkfifo("/tmp/FIFO1", 0666);
+    mkfifo("/tmp/FIFO2", 0666);
 
+    // Abre FIFO1 en solo escritura y FIFO2 en solo lectura
+    fd1 = open("/tmp/FIFO1", O_WRONLY);
+    fd2 = open("/tmp/FIFO2", O_RDONLY);
+
+    // Inicializa la semilla aleatoria, genera un número del 0 al 10 y lo escribe en FIFO1
     srand(time(NULL));
-    int num = rand() % 11;
+    n = rand() % 11;
+    write(fd1, &n, sizeof(n));
 
-    int fd1 = open(fifo1, O_WRONLY);
-    write(fd1, &num, sizeof(num));
-    close(fd1);
+    // Lee el factorial calculado desde FIFO2 y muestra el resultado por pantalla
+    read(fd2, &fact, sizeof(fact));
+    printf("%d! = %d\n", n, fact);
 
-    int fd2 = open(fifo2, O_RDONLY);
-    int factorial;
-    read(fd2, &factorial, sizeof(factorial));
-    close(fd2);
-
-    printf("El factorial de %d es: %d\n", num, factorial);
-
-    unlink(fifo1);
-    unlink(fifo2);
+    // Elimina los ficheros FIFO del sistema de ficheros al terminar
+    unlink("/tmp/FIFO1");
+    unlink("/tmp/FIFO2");
 }

@@ -6,24 +6,27 @@
 #include <sys/stat.h>
 
 int main() {
-    char *pipe02 = "PIPE02";
+    // Descriptores de escritura y lectura, número aleatorio y factorial recibido
+    int fd_w, fd_r, num, factorial;
 
-    unlink(pipe02);
-    mkfifo(pipe02, 0666);
+    // Crea el fichero FIFO (named pipe) en /tmp con permisos de lectura y escritura
+    mkfifo("/tmp/PIPE02", 0666);
 
+    // Abre la FIFO para escritura y para lectura
+    fd_w = open("/tmp/PIPE02", O_WRONLY);
+    fd_r = open("/tmp/PIPE02", O_RDONLY);
+
+    // Inicializa la semilla aleatoria, genera un número del 0 al 10 y lo escribe en la FIFO
     srand(time(NULL));
-    int num = rand() % 11;
-
-    int fd_w = open(pipe02, O_WRONLY);
+    num = rand() % 11;
     write(fd_w, &num, sizeof(num));
 
-    int fd_r = open(pipe02, O_RDONLY);
-    int factorial;
+    // Lee el resultado calculado desde la FIFO y muestra el mensaje por pantalla
     read(fd_r, &factorial, sizeof(factorial));
-
     printf("El factorial de %d es: %d\n", num, factorial);
 
+    // Cierra los descriptores y elimina la FIFO del sistema de ficheros
     close(fd_w);
     close(fd_r);
-    unlink(pipe02);
+    unlink("/tmp/PIPE02");
 }

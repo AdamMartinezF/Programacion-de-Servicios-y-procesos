@@ -13,7 +13,6 @@ void fun_signal(int signum) {
 int main() {
     signal(SIGALRM, fun_signal);
     alarm(5);
-
     while (1) {
         pause();
     }

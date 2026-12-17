@@ -3,20 +3,21 @@
 #include <fcntl.h>
 
 int main() {
-    char *fifo1 = "FIFO1";
-    char *fifo2 = "FIFO2";
+    // Descriptores de fichero, número recibido y factorial inicializado a 1
+    int fd1, fd2, n, fact = 1;
 
-    int fd1 = open(fifo1, O_RDONLY);
-    int num;
-    read(fd1, &num, sizeof(num));
-    close(fd1);
+    // Abre FIFO1 en solo lectura y FIFO2 en solo escritura (en el orden inverso al programa 1)
+    fd1 = open("/tmp/FIFO1", O_RDONLY);
+    fd2 = open("/tmp/FIFO2", O_WRONLY);
 
-    int factorial = 1;
-    for (int i = 1; i <= num; i++) {
-        factorial = factorial * i;
+    // Lee el número enviado por FIFO1
+    read(fd1, &n, sizeof(n));
+
+    // Calcula el factorial multiplicando desde 1 hasta n
+    for (int i = 1; i <= n; i++) {
+        fact = fact * i;
     }
 
-    int fd2 = open(fifo2, O_WRONLY);
-    write(fd2, &factorial, sizeof(factorial));
-    close(fd2);
+    // Escribe el resultado calculado en FIFO2
+    write(fd2, &fact, sizeof(fact));
 }
